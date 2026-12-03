@@ -17,7 +17,7 @@ AVAILABLE_STATION = [k for k in constants["stations"].keys()]
 
 
 class CharacterizationTask(ABC):
-    def __init__(self, name, station, jitter):
+    def __init__(self, name, station, jitter, sample_size = "square_25-3mm"):
         if station not in AVAILABLE_STATION:
             raise Exception(
                 f"Invalid station: {station}. Choices are {AVAILABLE_STATION}"
@@ -28,7 +28,7 @@ class CharacterizationTask(ABC):
             )
         self.name = name
         self.station = station
-        self.position = constants["stations"][station]["position"] + jitter
+        self.position = constants["stations"][station]["position"][sample_size] + jitter
 
         if (
             self.position < constants["axis"]["x_min"]

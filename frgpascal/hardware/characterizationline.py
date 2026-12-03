@@ -64,7 +64,7 @@ class CharacterizationLine:
             s.name: s
             for s in [
                 PLPhotostability(
-                    position=constants["stations"]["pl_blue"]["position"],
+                    position=constants["stations"]["pl_blue"]["position"][sample_size],
                     rootdir=self.rootdir,
                     spectrometer=self.spectrometer,
                     slider=self.filterslider,
@@ -74,7 +74,7 @@ class CharacterizationLine:
                     ),
                 ),
                 PLSpectroscopy(
-                    position=constants["stations"]["pl_red"]["position"],
+                    position=constants["stations"]["pl_red"]["position"][sample_size],
                     rootdir=self.rootdir,
                     spectrometer=self.spectrometer,
                     slider=self.filterslider,
@@ -84,14 +84,14 @@ class CharacterizationLine:
                     ),
                 ),
                 TransmissionSpectroscopy(
-                    position=constants["stations"]["transmission"]["position"],
+                    position=constants["stations"]["transmission"]["position"][sample_size],
                     rootdir=self.rootdir,
                     spectrometer=self.spectrometer,
                     slider=self.filterslider,
                     shutter=self.shutter,
                 ),
                 BrightfieldImaging(
-                    position=constants["stations"]["brightfield"]["position"],
+                    position=constants["stations"]["brightfield"]["position"][sample_size],
                     rootdir=self.rootdir,
                     camera=self.brightfieldcamera,
                     lightswitch=self.switchbox.Switch(
@@ -99,7 +99,7 @@ class CharacterizationLine:
                     ),
                 ),
                 DarkfieldImaging(
-                    position=constants["stations"]["darkfield"]["position"],
+                    position=constants["stations"]["darkfield"]["position"][sample_size],
                     rootdir=self.rootdir,
                     camera=self.darkfieldcamera,
                     lightswitch=self.switchbox.Switch(
@@ -107,7 +107,7 @@ class CharacterizationLine:
                     ),
                 ),
                 PLImaging(
-                    position=constants["stations"]["pl_imaging"]["position"],
+                    position=constants["stations"]["pl_imaging"]["position"][sample_size],
                     rootdir=self.rootdir,
                     camera=self.darkfieldcamera,
                     lightswitch=self.switchbox.Switch(

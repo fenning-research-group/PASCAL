@@ -28,6 +28,7 @@ gantry:
   zhop_height: 5 #vertical clearance (mm) to use when moving between two points. will move this amount above the highest z point
   idle_coordinates: [385, 140, 25] #coordinates to move the gantry to when idle mid-process, mainly to avoid cameras
   clear_coordinates: [545, 270, 33] #coordinates to move the gantry out of the way for of glovebox operator
+  hide_over_spincoater_safe_space: [8.9, 32.9, 18.2] #coordinates to move the gantry as far as possible from characterization line
   opentrons_z: 21.5 #above this point, the gantry will collide with the opentrons frame
   opentrons_y: 165 #above this point, the gantry will collide with the opentrons trash deckslot 12
   opentrons_x: 199 #below this point, the gantry will enter the opentrons frame
@@ -216,8 +217,8 @@ gripper:
   pwm_min: 0  ##740 #pulse width (us) corresponding to minimum width
   slope: 14.93 # pwm/width calibrated value
   intercept: 555.53 # pwm calibrated value
-  extra_opening_width_pick: 2.3 #extra width (mm) to open gripper when moving to pick up a sample
-  extra_opening_width_place: 2.3 #extra width (mm) to open gripper when placing a sample. should be less than on picking!
+  extra_opening_width_pick: 5 #extra width (mm) to open gripper when moving to pick up a sample
+  extra_opening_width_place: 4.5 #extra width (mm) to open gripper when placing a sample. should be less than on picking!
   # slow_movement_interval: 0.7 #time (s) between intermediate servo setpoints when opening/closing slowly
   slow_interval: 7 #rate (us pwm/ 10 ms) to open at during "slow" setting
   fast_interval: 50 #rate to open at during "fast" setting
@@ -424,39 +425,75 @@ characterizationline:
       cameraid: "12519"  #serial number for Thorlabs Camera
       # position: 326.5 #position (mm) at which characterization axis centers sample in FOV
       # position: 544.0 #position (mm) at which characterization axis centers sample in FOV
-      position: 139
+      position: 
+        square_10mm: #10mmx10mmx1.1mm sample
+          137 #position (mm) at which characterization axis centers sample in FOV
+        square_17mm: #17mmx17mmx1.1mm sample
+          139 #position (mm) at which characterization axis centers sample in FOV
+        square_25-3mm: #1"x1"x1.1mm sample
+          137 #position (mm) at which characterization axis centers sample in FOV
       switchindex: 9 #switchbox plug index for light source (ring light)
     pl_imaging:
       # cameraid: SAME AS DARKFIELD, NO NEED TO INPUT HERE #serial number for Thorlabs Camera #same camera as darkfield
       # position: 326.5 #position (mm) at which characterization axis centers sample in FOV
       # position: 544.0 #position (mm) at which characterization axis centers sample in FOV
-      position: 139
+      position:
+        square_10mm: #10mmx10mmx1.1mm sample
+          139 #position (mm) at which characterization axis centers sample in FOV
+        square_17mm: #17mmx17mmx1.1mm sample
+          139 #position (mm) at which characterization axis centers sample in FOV
+        square_25-3mm: #1"x1"x1.1mm sample
+          139 #position (mm) at which characterization axis centers sample in FOV
       switchindex: 11 #switchbox plug index for light source (blue LED lamp)
     brightfield:
       cameraid: "12316" #serial number for Thorlabs Camera
       # position: 630.0 #position (mm) at which characterization axis centers sample in FOV
       # position: 847.5 #position (mm) at which characterization axis centers sample in FOV
-      position: 200
+      position:
+        square_10mm: #10mmx10mmx1.1mm sample
+          198 #position (mm) at which characterization axis centers sample in FOV
+        square_17mm: #17mmx17mmx1.1mm sample
+          200 #position (mm) at which characterization axis centers sample in FOV
+        square_25-3mm: #1"x1"x1.1mm sample
+          198 #position (mm) at which characterization axis centers sample in FOV
       switchindex: 8 #switchbox plug index for light source (ring light)
     pl_blue: #spectroscopy
       # position: 1145.0
       # position: 1360.0 Jan 2026 position
       # position: 335
-      position: 334.5
+      position: 
+        square_10mm: #10mmx10mmx1.1mm sample
+          333 #position (mm) at which characterization axis centers sample in FOV
+        square_17mm: #17mmx17mmx1.1mm sample
+          334.5 #position (mm) at which characterization axis centers sample in FOV
+        square_25-3mm: #1"x1"x1.1mm sample
+          333 #position (mm) at which characterization axis centers sample in FOV
       switchindex: 5
       laser_settling_time: 0.2 #seconds for laser power to stabilize
 
     pl_red: #spectroscopy
       # position: 1145.0 #position (mm) at which characterization axis centers sample in FOV
       # position: 1360.0 Jan 2026 position
-      position: 334.5 #335
+      position:
+        square_10mm: #10mmx10mmx1.1mm sample
+          333 #position (mm) at which characterization axis centers sample in FOV
+        square_17mm: #17mmx17mmx1.1mm sample
+          334.5 #position (mm) at which characterization axis centers sample in FOV
+        square_25-3mm: #1"x1"x1.1mm sample
+          333 #position (mm) at which characterization axis centers sample in FOV
       switchindex: 4 #switchbox plug index for light source (red laser)
       laser_settling_time: 0.2 #seconds for laser power to stabilize
 
     transmission: #spectroscopy
       # position: 1165.0 #position (mm) at which characterization axis centers sample in FOV
       # position: 1360.0 Jan 2026 position
-      position: 334.5 #335
+      position:
+        square_10mm: #10mmx10mmx1.1mm sample
+          334.5 #position (mm) at which characterization axis centers sample in FOV
+        square_17mm: #17mmx17mmx1.1mm sample
+          334.5 #position (mm) at which characterization axis centers sample in FOV
+        square_25-3mm: #1"x1"x1.1mm sample
+          334.5 #position (mm) at which characterization axis centers sample in FOV
     #fourpointprobe:
     # position:397.5
 

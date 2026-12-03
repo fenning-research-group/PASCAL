@@ -154,6 +154,11 @@ class Maestro:
         self.TWISTOFF = True
         self._fakeout = test_gantrygripper
 
+        self.__testslots = {
+            "square_10mm": ["H1", "H6", "G2", "G5", "F3", "F4", "E2", "E5", "D1", "D6", "C3", "C4", "B2", "B5", "A1", "A6"],
+            "square_17mm": ["A1", "E1"],
+            "square_25-3mm": [],
+        }
         # ID is 0 by default and increments based on how many cameras are connected, i.e if it is the second 
         # conencted camera then it should have an id of 1, etc. 
         self.SAVE_PHOTOS = False # TODO: Make Maestro.SAVE_PHOTOS toggleable once the computer vision pick failure classification is fully ready.
@@ -266,8 +271,9 @@ class Maestro:
                 gripper=self.gripper,
                 p0=constants["sampletray"]["p1"],
                 sample_size = self.__sample_size_key,
-                testslots = ["H1", "H6", "G2", "G5", "F3", "F4", "E2", "E5", "D1", "D6", "C3", "C4", "B2", "B5", "A1", "A6"]
-                # testslots = [f"{row}{col}" for row in ['I', 'G', 'E', 'C', 'A'] for col in [1, 3, 5]]
+                testslots = self.__testslots[
+                    self.__sample_size_key
+                ]# testslots = [f"{row}{col}" for row in ['I', 'G', 'E', 'C', 'A'] for col in [1, 3, 5]]
             ),
             "Tray2": SampleTray(
                 name="Tray2",
@@ -276,8 +282,9 @@ class Maestro:
                 gripper=self.gripper,
                 p0=constants["sampletray"]["p2"],
                 sample_size = self.__sample_size_key,
-                testslots = ["H1", "H6", "G2", "G5", "F3", "F4", "E2", "E5", "D1", "D6", "C3", "C4", "B2", "B5", "A1", "A6"]
-                # testslots = [f"{row}{col}" for row in ['I', 'G', 'E', 'C', 'A'] for col in [1, 3, 5]]
+                testslots = self.__testslots[
+                    self.__sample_size_key
+                ]# testslots = [f"{row}{col}" for row in ['I', 'G', 'E', 'C', 'A'] for col in [1, 3, 5]]
             ),
         }
         self.__tray_endpoints = None
@@ -1099,7 +1106,7 @@ class Maestro:
         size_dict = {
             "10mm x 10mm": "square_10mm",
             "17mm x 17mm": "square_17mm",
-            "25.3mm x 25.3mm": "square_25.3mm",
+            "25.3mm x 25.3mm": "square_25-3mm",
         }
         app = QApplication(sys.argv)
         items = tuple(size_dict.keys())
@@ -1113,7 +1120,11 @@ class Maestro:
         )
         if ok and item:
             sizekey = size_dict[item]
-            size = float(sizekey.split('mm')[0].split('_')[-1].strip())
+            blah = sizekey.split('mm')[0].split('_')[-1]
+            if '-' in blah:
+                bef, aft = blah.split('-')
+                blah = "{}.{}".format(bef, aft)
+            size = float(blah.strip())
             return size, sizekey
         else:
             print("Selection Failed. Defaulting to 10mm x 10mm.")

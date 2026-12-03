@@ -87,6 +87,9 @@ class Gantry:
         self.ZHOP_HEIGHT = constants["gantry"][
             "zhop_height"
         ]  # mm above endpoints to move to in between points
+        self.get_out_of_the_way_please = constants["gantry"][
+            "hide_over_spincoater_safe_space"
+        ] # (x,y,z) coordinate that gets the gantry out of the way for manual characterization
         self.__done_connecting = False
         self.connect()  # connect by default
         self.in_use = True
@@ -196,6 +199,13 @@ class Gantry:
     #         reponse = self._handle.recv(1024).decode("utf-8").strip()
     #     return response
 
+    def _escape_opentrons(self):
+        fake_position = self.get_out_of_the_way_please
+        x, y, z = fake_position
+        self.write(f"G92 X{x} Y{y} Z{z}")
+        self.moveto(*self.TRANSITION_COORDINATES, zhop = True)
+        self.gohome()
+
     def send_gcode(self, command, homing = False):
         """
         Send a G-code command to the Duet over the given socket.
@@ -225,6 +235,7 @@ class Gantry:
         if self._ethernet:
             self.write("M501")
             self.write("G90")
+            self.write("M201 X500 Y500 Z50")
             # self.write(
                 # f"M203 X{self.MAXSPEED} Y{self.MAXSPEED} Z{30}"
             # )

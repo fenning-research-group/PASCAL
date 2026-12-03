@@ -24,4 +24,4 @@ square_25-3mm:
   numx: 3           # number of slot columns
   numy: 5           # number of slot rows
   z_clearance: 2    # extra z clearance for gantry to use when calibrating slot positions. should be > slot depth
-  testslots: ['E1', 'E3', 'D2', 'C1', 'C3', 'B2', 'A1', 'A3'] # slots to touch during calibration
+  testslots: ['A1', 'E1'] # slots to touch during calibration

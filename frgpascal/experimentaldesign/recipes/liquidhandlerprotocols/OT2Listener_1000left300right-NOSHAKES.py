@@ -757,11 +757,16 @@ class ListenerWebsocket:
             if p.has_tip:
                 t0_point = self.__get_point(pipette = p)
                 have_tip_move_to_trash_t0 = time.time()
-                p.move_to(
+                if pipette_key == "p300":
+                    p.move_to(
                     tip.top(10), 
                     speed = self.config.SLOWEST_XY_RATE
                     # speed = self.SLOWEST_XY_RATE
-                )
+                    )
+                else:
+                    p.move_to(
+                        tip.top(10),
+                    )
                 t1_point = self.__get_point(pipette = p)
                 have_tip_move_to_trash_t1 = time.time()
                 p.drop_tip()
@@ -783,11 +788,16 @@ class ListenerWebsocket:
                 have_tip_move_to_trash_t0 = None
             t0_point = self.__get_point(pipette = p)
             move_to_new_tip_t0 = time.time()
-            p.move_to(
-                tip.top(10),
+            if pipette_key == "p300":
+                p.move_to(
+                tip.top(10), 
                 speed = self.config.SLOWEST_XY_RATE
                 # speed = self.SLOWEST_XY_RATE
-            )
+                )
+            else:
+                p.move_to(
+                    tip.top(10),
+                )
             t1_point = self.__get_point(pipette = p)
             move_to_new_tip_t1 = time.time()
             p.pick_up_tip(tip)
@@ -841,11 +851,16 @@ class ListenerWebsocket:
 
             t0_point = self.__get_point(pipette = p)
             move_to_new_tip_t0 = time.time()
-            p.move_to(
+            if pipette_key == "p300":
+                p.move_to(
                 tip.top(10), 
                 speed = self.config.SLOWEST_XY_RATE
                 # speed = self.SLOWEST_XY_RATE
-            )
+                )
+            else:
+                p.move_to(
+                    tip.top(10),
+                )
             t1_point = self.__get_point(pipette = p)
             move_to_new_tip_t1 = time.time()
             p.pick_up_tip()
@@ -1012,6 +1027,7 @@ class ListenerWebsocket:
                 "End_Point": (t2_point.x, t2_point.y, t2_point.z),
                 "Duration (s)": t2 - t1
             }
+            t_2 = t2
         else:
             t1_point = self.__get_point(pipette = p)
             t1 = time.time()
