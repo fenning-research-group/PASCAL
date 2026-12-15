@@ -20,7 +20,8 @@ import threading
 from frgpascal.hardware.gantry import Gantry
 from frgpascal.hardware.switchbox import SingleSwitch
 from datetime import datetime
-
+from dataclasses import dataclass, fields, _MISSING_TYPE, field
+from typing import Union, Set, List, Optional, Tuple, Generic, TypeVar
 try:
     from typing import Literal
 except:
@@ -48,6 +49,28 @@ def get_sizekey(size_str):
 #         print(repr(e))
 #         raise
 
+@dataclass
+class Gains:
+    tuned_mode: str = "velocity"
+    pos_gain: float = 5
+    vel_gain: float = 5
+    vel_integrator_gain: float = 5
+    bandwidth: float = 1000 # rad/s, current + encoder
+
+    def __post_init__(self):
+            for field in fields(self):
+                # If there is a default and the value of the field is missing, then we can assign a value
+                if not isinstance(field.default, _MISSING_TYPE) and getattr(self, field.name) is None:
+                    setattr(self, field.name, field.default)
+
+PositionGains = Gains(
+    tuned_mode = "position",
+    **constants["spincoater"]["tuning_params"]["position"]
+)
+VelocityGains = Gains(
+    tuned_mode = "velocity",
+    **constants["spincoater"]["tuning_params"]["velocity"]
+)
 class SpinCoater:
     def __init__(
             self, 
@@ -85,6 +108,10 @@ class SpinCoater:
             constants["spincoater"]["rpm_min"],
             constants["spincoater"]["rpm_max"],
         )  # rpm
+        self.GAINS = {
+            "vel": VelocityGains,
+            "pos": PositionGains
+        }
         self.__rpm = 0  # nominal current rpm. does not take ramping into account
         self.__HOMEPOSITION = 0.5  # home coordinate for spincoater chuck, in radial (0-1) coordinates. somewhat arbitrary, but avoid 0 because it wraps around to 1, makes some math annoying
         self.__TWISTDELTA = (
@@ -101,11 +128,35 @@ class SpinCoater:
         self.VACUUM_DISENGAGEMENT_TIME = constants["spincoater"][
             "vacuum_disengagement_time"
         ]
+        self.VACUUM_ENGAGEMENT_TIME = constants["spincoater"][
+            "vacuum_engagement_time"
+        ]
         # give a little extra z clearance, crashing into the foil around the spincoater is annoying!
         self.p0 = np.asarray(constants["spincoater"]["p0"]) + [0, 0, 0.05]
         self._sc_axis = sc_axis
         self.connect(sc_axis = self._sc_axis, regular_bootup = regular_bootup)
         self._current_rps = 0
+
+    def _apply_mode_gains(self, mode = "vel"):
+        """Overwrite the PID settings on the ODrive board per operating mode."""
+        gains = self.GAINS[mode]
+        bw = gains.bandwidth
+        pos_gain = gains.pos_gain
+        vel_gain = gains.vel_gain
+        vel_integrator_gain = gains.vel_integrator_gain
+        gain_dict = {
+            "pos_gain": pos_gain,
+            "vel_gain": vel_gain,
+            "vel_integrator_gain": vel_integrator_gain
+        }
+        if self.axis.current_state != AXIS_STATE_IDLE:
+            self.axis.requested_state = AXIS_STATE_IDLE
+            time.sleep(0.05)
+        for k, v in gain_dict.items():
+            setattr(self.axis.controller.config, k, v)
+        self.axis.motor.config.current_control_bandwidth = bw
+        self.axis.encoder.config.bandwidth = bw
+        self._gain_mode = mode
 
     def connect(self, **kwargs):
         regular_bootup = kwargs.get('regular_bootup', True)
@@ -150,8 +201,8 @@ class SpinCoater:
                 AXIS_STATE_CLOSED_LOOP_CONTROL  # normal control mode
             )
             # odrive defaults
-            # self.axis.motor.config.current_lim = 10  # Amps NOT SAME AS POWER SUPPLY CURRENT. This is targeting ~25% of the specified max motor current
-            self.axis.motor.config.current_lim = 40
+            self.axis.motor.config.current_lim = 10  # Amps NOT SAME AS POWER SUPPLY CURRENT. This is targeting ~25% of the specified max motor current
+            # self.axis.motor.config.current_lim = 10 # We don't need to go to 40A, just gives chances for motor burnout
             self.axis.controller.config.circular_setpoints = True  # position = 0-1 radial
             self.axis.trap_traj.config.vel_limit = (
                 0.5  # for position moves to lock position
@@ -253,6 +304,7 @@ class SpinCoater:
                         rpm (int): target angular velocity, in rpm
                         acceleration (float, optional): target angular acceleration, in rpm/second.  Defaults to 500.
         """
+        self._apply_mode_gains(mode = "vel")
         if rpm != 0 and (rpm < self.SPEEDRANGE[0] or rpm > self.SPEEDRANGE[1]):
             raise ValueError(
                 f"RPM out of range. Must be between {self.SPEEDRANGE[0]} and {self.SPEEDRANGE[1]}"
@@ -265,11 +317,11 @@ class SpinCoater:
                 f"Acceleration out of range. Must be between {self.ACCELERATIONRANGE[0]} and {self.ACCELERATIONRANGE[1]}"
             )
 
-        rps = int(rpm / 60)  # convert rpm to rps for odrive
-        acceleration = int(acceleration / 60)  # convert rpm/s to rps/s for odrive
+        rps = rpm / 60  # convert rpm to rps for odrive
+        acceleration = acceleration / 60  # convert rpm/s to rps/s for odrive
         self.axis.controller.config.vel_ramp_rate = acceleration
         if rps == 0:
-            self.axis.controller.config.vel_ramp_rate = int(
+            self.axis.controller.config.vel_ramp_rate = (
                 500 / 60
             )  # using 500 as a safe slowdown speed
 
@@ -292,6 +344,7 @@ class SpinCoater:
         """
         routine to lock rotor in registered position for sample transfer
         """
+        self._apply_mode_gains("pos")
         if self._locked:
             print('spincoater is already locked')
             return
@@ -343,22 +396,31 @@ class SpinCoater:
         intended to help remove a stuck substrate from the o-ring, which can get sticky if
         perovskite solution drips onto the o-ring.
         """
+        self._apply_mode_gains("pos")
         if not self._locked:
             self.lock()
+            self._apply_mode_gains("pos")
             # raise Exception(
             #     "Cannot twist off the sample, the chuck is not currently locked!"
             # )
 
         target_position = self.__HOMEPOSITION + self.__TWISTDELTA
+        if self.axis.current_state != AXIS_STATE_CLOSED_LOOP_CONTROL:
+            self.axis.requested_state = AXIS_STATE_CLOSED_LOOP_CONTROL
+        self.axis.controller.config.input_mode = INPUT_MODE_TRAP_TRAJ
+        # self.axis.controller.config.input_mode = INPUT_MODE_POS_FILTER
+        self.axis.controller.config.control_mode = CONTROL_MODE_POSITION_CONTROL
+        time.sleep(self.COMMUNICATION_INTERVAL)
         self.axis.controller.input_pos = target_position
         t0 = time.time()
-        while (np.abs(target_position - self.axis.encoder.pos_circular)) > 0.025:
+        while (np.abs(target_position - self.axis.encoder.pos_circular)) > 0.003: # 1 degree tolerance, controller settles to 0.04 degrees error
             time.sleep(0.1)
             if time.time() - t0 > self.TIMEOUT:
                 print(f"WE TIMED OUT:\n\tPositionError:\n\t\t{np.abs(target_position - self.axis.encoder.pos_circular)}")
                 print("resetting")
                 self.reset()
                 t0 = time.time()
+        # self._locked = False
 
     def stop(self):
         """
@@ -390,6 +452,7 @@ class SpinCoater:
         if self.axis.current_state != AXIS_STATE_IDLE:
             self.axis.requested_state = AXIS_STATE_IDLE
         self._locked = False
+        # self.axis.encoder.set_linear_count(0)
 
     def _lookup_error(self):
         for err in dir(odrive.enums):

@@ -155,9 +155,15 @@ class Maestro:
         self._fakeout = test_gantrygripper
 
         self.__testslots = {
-            "square_10mm": ["H1", "H6", "G2", "G5", "F3", "F4", "E2", "E5", "D1", "D6", "C3", "C4", "B2", "B5", "A1", "A6"],
+            "square_10mm": [ # chosen to be most efficient in tray lateral sampling while maximizing interpolation quality
+                'H1', 'H5', 'H8', # we focus more on the y-axis than x-axis
+                'F1', 'F5', 'F8', # as the y-axis is open-loop, 
+                'D1', 'D5', 'D8',
+                'C1', 'C4', 'C8', # while x-axis is closed-loop
+                'A1', 'A5', 'A8'
+            ],
             "square_17mm": ["A1", "E1"],
-            "square_25-3mm": [],
+            "square_25-3mm": ['D1', 'D4', 'C2', 'B3', 'A1', 'A4'],
         }
         # ID is 0 by default and increments based on how many cameras are connected, i.e if it is the second 
         # conencted camera then it should have an id of 1, etc. 
@@ -416,12 +422,14 @@ class Maestro:
 
     ### Compound Movements
 
-    def open_to_catch(self):
+    def open_to_catch(self, from_hotplate = False):
         """
         Open gripper quickly before picking up a sample
         """
         if self.gripper.in_use:
             val = self.SAMPLEWIDTH + self.SAMPLETOLERANCE_PICK
+            if from_hotplate:
+                val += 0.5
             # print(val)
             self.gripper.open(
                 val, slow=False
@@ -458,7 +466,7 @@ class Maestro:
                     lock_spincoater_thread.join()
                     # self.spincoater.lock()
                 print("++Hold tight++ !!!")
-                self.gripper.open(self.SAMPLEWIDTH)
+                self.gripper.open(self.SAMPLEWIDTH - 1)
                 # self.gripper.open(self.SAMPLEWIDTH - 2)
                 # self.gripper.open(self.SAMPLEWIDTH - 1)
                 time.sleep(0.1)
@@ -549,7 +557,8 @@ class Maestro:
             # print("++Brute force move up a little to not crash++")
             # self.gantry.moverel(z = self.gantry.ZHOP_HEIGHT)
             print("++m.open_to_catch++")
-            self.open_to_catch()  # open the grippers
+            # on_hotplate = self._is_target_on_a_hotplate(p1)
+            self.open_to_catch(from_hotplate)  # open the grippers
             if all(
                 [a == b for a, b in zip(p1, self.spincoater())]
             ):  # moving off of the spincoater
@@ -557,14 +566,20 @@ class Maestro:
                     target=time.sleep, args=(self.spincoater.VACUUM_DISENGAGEMENT_TIME,)
                 )
                 lock_spincoater_thread = Thread(target=self.spincoater.lock)
+                # self.spincoater.vacuum_off()
+                # wait_for_vacuum_thread.start()  # wait for vacuum to disengage
+                # NOTE: We used to turn off vacuum, then rotate the spincoater to registered position.
+                # NOTE: This can enable the sample to jitter along (x,y) if not held down by suction, increasing failure rate of pick and place.
+                # NOTE: Now, we lock the spincoater, only after then we disengage the vacuum.
+                lock_spincoater_thread.start()  # move the spincoater to registered position
+                lock_spincoater_thread.join() # don't turn off vacuum until we're done moving the spincoater!
                 self.spincoater.vacuum_off()
                 wait_for_vacuum_thread.start()  # wait for vacuum to disengage
-                lock_spincoater_thread.start()  # move the spincoater to registered position
                 print("++m.gantry.moveto(p1) p1: {p1}, zhop: True++")
-                self.gantry.moverel(z = 0.5, zhop = False) # Dodge the spincoater bowl
+                # self.gantry.moverel(z = 0.5, zhop = False) # Dodge the spincoater bowl #NOTE: <- the transition coordinate already deals with this by default when we more to p1
                 self.gantry.moveto(p1, zhop=True)  # move to the pickup position
+                # lock_spincoater_thread.join()
                 wait_for_vacuum_thread.join()
-                lock_spincoater_thread.join()
                 from_spincoater = True
             else:
                 self.gantry.moveto(p1, zhop=zhop)
@@ -613,14 +628,17 @@ class Maestro:
                 [a == b for a, b in zip(p2, self.spincoater())]
             ):  # moving onto the spincoater
                 lock_spincoater_thread = Thread(target=self.spincoater.lock)
+                wait_for_vacuum_thread = Thread(
+                    target=time.sleep, args=(self.spincoater.VACUUM_ENGAGEMENT_TIME,)
+                )
                 lock_spincoater_thread.start()  # move the spincoater to registered position
+                lock_spincoater_thread.join() # don't actually move to the spincoater while it's still spinning!
+                print("LOCKED N LOADED")
                 self.gantry.moveto(x=p2[0], y=p2[1], z=p2[2], zhop=True)
-                lock_spincoater_thread.join()
-                # time.sleep(2)
-                # self.gantry.moveto(
-                #     x=p2[0], y=p2[1], z=p2[2] - 0.05, zhop=False
-                # )  # overshoot z to press sample onto o-ring on spincoater chuck
                 self.spincoater.vacuum_on()
+                wait_for_vacuum_thread.start()
+                wait_for_vacuum_thread.join() # don't let go until we know the vacuum is on!
+                
                 
             else:
                 self.gantry.moveto(
@@ -638,15 +656,24 @@ class Maestro:
 
             # self.gripper.close()  # fully close gripper to reduce servo strain
             if all([a == b for a, b in zip(p2, self.spincoater())]):
-                self.gantry._transition_to_frame(
-                    "workspace"
-                )  # move gantry out of the liquid handler
+                self.gantry.moverel(z=2) # get way above the substrate on spincoater as quickly as possible.
+                get_outta_there_thread = Thread(
+                    target = self.gantry._transition_to_frame,
+                    args = ("workspace",)
+                ) # move gantry out of the liquid handler
+                # self.gantry._transition_to_frame(
+                #     "workspace"
+                # )  # move gantry out of the liquid handler
+                # print("JUST STARTED MOVIN")
                 try:
                     print(self.gantry._target_frame(*self.gantry.position))
                 except:
                     print("uh-oh, trying to determine gantry's frame failed")
                     print(f"\tfailed for position {self.gantry.position}")
                     pass
+                get_outta_there_thread.start()
+                get_outta_there_thread.join()
+                # print("TIME 2 IDLE")
                 self.spincoater.idle()  # dont actively hold chuck in registered position
             
             if self.SAVE_PHOTOS:

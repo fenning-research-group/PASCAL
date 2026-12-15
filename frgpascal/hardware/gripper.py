@@ -101,7 +101,7 @@ class Gripper:
             width = self.MAXWIDTH
 
         pwm = self.__width_to_pwm(width)
-        print(pwm)
+        # print(pwm)
         if slow:
             rate = self.SLOWGRIPPERINTERVAL
         else:
@@ -118,7 +118,7 @@ class Gripper:
         self.__gripper_last_opened = time.time()
         self.currentwidth = self.__pwm_to_width(pwm)
         self.currentpwm = pwm
-        print(self.currentwidth)
+        # print(self.currentwidth)
 
     # def pwm_calibration(self, pwm_MAX, pwm_MIN, interval):
     def pwm_calibration(self, value):
