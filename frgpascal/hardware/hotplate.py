@@ -229,6 +229,7 @@ class HotPlate(Workspace):
             gantry=gantry,
             gripper=gripper,
             p0=p0,
+            sample_size = sample_size,
             **workspace_kwargs,
         )
         if id is not None and controller is None:

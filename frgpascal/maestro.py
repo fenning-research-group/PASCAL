@@ -144,10 +144,19 @@ class Maestro:
         self.SAMPLEWIDTH = samplewidth  # mm
         self.SAMPLETOLERANCE_PICK = constants["gripper"][
             "extra_opening_width_pick"
+        ][
+            self.__sample_size_key
         ]  # mm extra opening width
         self.SAMPLETOLERANCE_PLACE = constants["gripper"][
             "extra_opening_width_place"
+        ][
+            self.__sample_size_key
         ]  # mm extra opening width
+        self.SAMPLECATCH_EXTRA = constants["gripper"][
+            "extra_closing_width_catch"
+        ][
+            self.__sample_size_key
+        ] # mm undershoot the true sample width when catching.
         self.CATCHATTEMPTS = constants["gripper"][
             "catch_attempts"
         ]  # number of times to try picking up a sample before erroring out
@@ -466,7 +475,8 @@ class Maestro:
                     lock_spincoater_thread.join()
                     # self.spincoater.lock()
                 print("++Hold tight++ !!!")
-                self.gripper.open(self.SAMPLEWIDTH - 1)
+                self.gripper.open(self.SAMPLEWIDTH - self.SAMPLECATCH_EXTRA)
+                # self.gripper.open(self.SAMPLEWIDTH - 1)
                 # self.gripper.open(self.SAMPLEWIDTH - 2)
                 # self.gripper.open(self.SAMPLEWIDTH - 1)
                 time.sleep(0.1)

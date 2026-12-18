@@ -43,7 +43,7 @@ class SampleTray(Workspace):
         constants, workspace_kwargs = self._load_version(version, sample_size = get_sizekey(size_str = sample_size))
         print(workspace_kwargs)
         super().__init__(
-            name=name, gantry=gantry, gripper=gripper, testslots = testslots, p0=p0, **workspace_kwargs
+            name=name, gantry=gantry, gripper=gripper, testslots = testslots, p0=p0, sample_size = sample_size, **workspace_kwargs
         )
 
         # only consider slots with blanks loaded

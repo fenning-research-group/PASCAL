@@ -35,14 +35,14 @@ gantry:
   overall_gantry_limits:
     x_max: 553 #max x position (mm)
     x_min: 0 #min x position (mm)
-    y_max: 285 #187 #max y position (mm)
+    y_max: 290 #187 #max y position (mm)
     y_min: 0 #min y position (mm)
     z_max: 40.9 #41.0 #max z position (mm)
     z_min: 0 #min z position (mm)
   workspace_limits: #gantry limits in workspace frame
     x_max: 553 #max x position (mm)
     x_min: 198 #min x position (mm)
-    y_max: 285 #187 #max y position (mm)
+    y_max: 290 #187 #max y position (mm)
     y_min: 42 #min y position (mm)
     z_max: 40.9 #max z position (mm)
     z_min: 0 #min z position (mm)
@@ -217,8 +217,21 @@ gripper:
   pwm_min: 0  ##740 #pulse width (us) corresponding to minimum width
   slope: 14.93 # pwm/width calibrated value
   intercept: 555.53 # pwm calibrated value
-  extra_opening_width_pick: 2.5 #extra width (mm) to open gripper when moving to pick up a sample
-  extra_opening_width_place: 3 #extra width (mm) to open gripper when placing a sample. should be less than on picking!
+  extra_opening_width_pick: 
+    square_10mm:
+      2.5 #extra width (mm) to open gripper when moving to pick up a sample
+    square_25-3mm:
+      2
+  extra_opening_width_place: 
+    square_10mm:
+      3 #extra width (mm) to open gripper when placing a sample. should be less than on picking!
+    square_25-3mm:
+      1.7
+  extra_closing_width_catch: # extra width (mm) to close the gripper when catching a sample. gripper opens to (SAMPLEWIDTH - ThisValue)
+    square_10mm:
+      1
+    square_25-3mm:
+      2
   # slow_movement_interval: 0.7 #time (s) between intermediate servo setpoints when opening/closing slowly
   slow_interval: 7 #rate (us pwm/ 10 ms) to open at during "slow" setting
   fast_interval: 50 #rate to open at during "fast" setting
@@ -447,7 +460,7 @@ characterizationline:
       # position: 544.0 #position (mm) at which characterization axis centers sample in FOV
       position: 
         square_10mm: #10mmx10mmx1.1mm sample
-          137 #position (mm) at which characterization axis centers sample in FOV
+          136.4 #position (mm) at which characterization axis centers sample in FOV
         square_17mm: #17mmx17mmx1.1mm sample
           139 #position (mm) at which characterization axis centers sample in FOV
         square_25-3mm: #1"x1"x1.1mm sample
@@ -459,7 +472,7 @@ characterizationline:
       # position: 544.0 #position (mm) at which characterization axis centers sample in FOV
       position:
         square_10mm: #10mmx10mmx1.1mm sample
-          139 #position (mm) at which characterization axis centers sample in FOV
+          136.4 #position (mm) at which characterization axis centers sample in FOV
         square_17mm: #17mmx17mmx1.1mm sample
           139 #position (mm) at which characterization axis centers sample in FOV
         square_25-3mm: #1"x1"x1.1mm sample
@@ -483,7 +496,7 @@ characterizationline:
       # position: 335
       position: 
         square_10mm: #10mmx10mmx1.1mm sample
-          333 #position (mm) at which characterization axis centers sample in FOV
+          340 #position (mm) at which characterization axis centers sample in FOV
         square_17mm: #17mmx17mmx1.1mm sample
           334.5 #position (mm) at which characterization axis centers sample in FOV
         square_25-3mm: #1"x1"x1.1mm sample
@@ -496,7 +509,7 @@ characterizationline:
       # position: 1360.0 Jan 2026 position
       position:
         square_10mm: #10mmx10mmx1.1mm sample
-          333 #position (mm) at which characterization axis centers sample in FOV
+          340 #position (mm) at which characterization axis centers sample in FOV
         square_17mm: #17mmx17mmx1.1mm sample
           334.5 #position (mm) at which characterization axis centers sample in FOV
         square_25-3mm: #1"x1"x1.1mm sample
@@ -509,7 +522,7 @@ characterizationline:
       # position: 1360.0 Jan 2026 position
       position:
         square_10mm: #10mmx10mmx1.1mm sample
-          334.5 #position (mm) at which characterization axis centers sample in FOV
+          340 #position (mm) at which characterization axis centers sample in FOV
         square_17mm: #17mmx17mmx1.1mm sample
           334.5 #position (mm) at which characterization axis centers sample in FOV
         square_25-3mm: #1"x1"x1.1mm sample
